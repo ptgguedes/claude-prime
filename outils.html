@@ -250,7 +250,7 @@ var CL={"prompts":"c-prompts","inspiration":"c-inspiration","design system":"c-d
 function e(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
 function lk(u){return '<a href="https://'+e(u)+'" rel="noopener">'+e(u)+'</a>'}
 function kind(t){return /^Check pricing$/.test(t)?["k-ne","Prix non vérifié"]:/MIT|Apache|AGPL|open source|Gratuit|gratuits/i.test(t)?["k-ok","Gratuit / open source"]:["k-wa","Conditions à lire"]}
-var API="";/* À COMPLÉTER : adresse publique du Worker, par exemple https://outils-api.mon-compte.workers.dev. Vide = page en lecture seule, comme avant. */
+var API="https://outils-api.ptg-guedes.workers.dev";/* Adresse publique du Worker. Vide = page en lecture seule. */
 var active="",online=false,locked=false,editKey="",edited={},cnt={},cmt={},note={};
 /* Fiches d'origine (tableaux A et B ci-dessus) et identifiants fixes : a-0… pour la source A, b-0… pour la source B, dans l'ordre actuel. */
 var seed={},tools={},aIds=[],bIds=[];
