@@ -15,7 +15,7 @@ Aucun secret dans ce dossier.
 Toutes les requêtes SQL passent par `prepare().bind()`. Tâche planifiée : chaque jour à 03:17 UTC, suppression des commentaires de plus de `RETENTION_MONTHS` (12) mois.
 
 ## À régler par vous
-1. `wrangler.jsonc` : remplacer `A_COMPLETER_ID_DE_LA_BASE_D1` par l'identifiant de `projet-db` (Cloudflare > D1) ; vérifier `bucket_name` (R2).
+1. `wrangler.jsonc` : identifiant D1 et bucket R2 `outils-data` renseignés.
 2. GitHub > Settings > Secrets > Actions : `CLOUDFLARE_API_TOKEN` (droits Workers Scripts:Edit + D1:Edit) et `CLOUDFLARE_ACCOUNT_ID`.
 3. Cloudflare > Worker > Settings : secret `EDIT_KEY` (facultatif pour les fiches, **obligatoire** pour la reprise R2).
 4. `outils.html` : renseigner `var API` avec l'adresse du Worker.

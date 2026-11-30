@@ -7,7 +7,7 @@
 
   // Fiches modifiées des outils.
   "r2_buckets": [
-    { "binding": "DATA", "bucket_name": "outils-data" } // À VÉRIFIER : nom exact de votre bucket R2
+    { "binding": "DATA", "bucket_name": "outils-data" }
   ],
 
   // Commentaires.
@@ -15,7 +15,7 @@
     {
       "binding": "DB",
       "database_name": "projet-db",
-      "database_id": "A_COMPLETER_ID_DE_LA_BASE_D1", // Identifiant de la base (pas un secret) : Cloudflare > D1 > projet-db
+      "database_id": "dd6add7a-95eb-4f83-a41c-854d5c3b9763", // Identifiant de la base (pas un secret)
       "migrations_dir": "migrations"
     }
   ],
