@@ -9,10 +9,12 @@
  *   DELETE /tools/:id                          rétablit la fiche d'origine     (mot de passe si EDIT_KEY existe)
  *   GET    /api/outils/:id/commentaires        les 20 derniers, ?avant=<curseur> pour les plus anciens
  *   POST   /api/outils/:id/commentaires        ajoute un commentaire
+ *   POST   /api/contact                         formulaire de contact (201 si le message est enregistré)
  *   POST   /api/admin/reprise-r2               reprise unique des anciens commentaires de R2 (EDIT_KEY obligatoire,
  *                                              simulation par défaut, n'écrit jamais dans R2)
  *
- * Tâche planifiée (cron) : supprime chaque jour les commentaires plus vieux que RETENTION_MONTHS.
+ * Tâche planifiée (cron) : supprime chaque jour les commentaires plus vieux que RETENTION_MONTHS
+ * et les messages de contact plus vieux que CONTACT_RETENTION_DAYS (365).
  * Variables : DATA (R2), DB (D1), ALLOWED_ORIGINS, RETENTION_MONTHS, EDIT_KEY (secret, facultatif).
  * Toutes les requêtes SQL utilisent prepare().bind() : aucune valeur n'est collée dans le SQL.
  */
@@ -22,7 +24,8 @@ const MAX_BODY = 8 * 1024;
 const MAX_TOOLS = 200;
 const MAX_COMMENTS_PER_TOOL = 200;
 const PAGE_SIZE = 20;
-const LIMITS = { name: 120, url: 200, desc: 600, access: 300, author: 40, comment: 1000 };
+const CONTACT_PER_HOUR = 30; // plafond global, contre les envois en masse
+const LIMITS = { name: 120, url: 200, desc: 600, access: 300, author: 40, comment: 1000, email: 254, subject: 150, message: 3000 };
 
 // Mêmes listes que dans outils.html.
 const CATS = ["prompts", "inspiration", "design system", "composants UI", "animation"];
@@ -86,6 +89,12 @@ export default {
       // ----- écritures : uniquement depuis un site autorisé -----
       if (!allowed) throw new HttpError(403, "Origine non autorisée.");
 
+      if (request.method === "POST" && parts.length === 2 && parts[0] === "api" && parts[1] === "contact") {
+        const msg = checkContact(await readBody(request));
+        await insertContact(env, msg);
+        return json({ ok: true }, 201, cors);
+      }
+
       if (request.method === "POST" && isComments) {
         const comment = checkComment(await readBody(request));
         await insertComment(env, parts[2], comment);
@@ -126,7 +135,7 @@ export default {
 
   // Cron : une fois par jour.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(purgeOldComments(env));
+    ctx.waitUntil(Promise.all([purgeOldComments(env), purgeOldContacts(env)]));
   },
 };
 
@@ -293,6 +302,47 @@ async function mutate(env, change) {
     await new Promise((r) => setTimeout(r, 20 + Math.random() * 60));
   }
   throw new HttpError(409, "Enregistrement en conflit : réessayez dans un instant.");
+}
+
+/* ---------- D1 : messages de contact ---------- */
+
+const EMAIL_RE = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/;
+
+function checkContact(body) {
+  const email = text(body.email, "Adresse électronique", LIMITS.email);
+  if (!EMAIL_RE.test(email)) throw new HttpError(400, "« Adresse électronique » n'est pas valide.");
+  return {
+    id: crypto.randomUUID(),
+    email,
+    sujet: text(body.subject, "Sujet", LIMITS.subject),
+    message: text(body.message, "Message", LIMITS.message, { multiline: true }),
+    cree_le: new Date().toISOString(),
+  };
+}
+
+async function insertContact(env, m) {
+  const since = new Date(Date.now() - 3600 * 1000).toISOString();
+  const res = await db(env)
+    .prepare(
+      `INSERT INTO messages_contact (id, email, sujet, message, cree_le)
+       SELECT ?1, ?2, ?3, ?4, ?5
+       WHERE (SELECT COUNT(*) FROM messages_contact WHERE cree_le > ?6) < ?7`
+    )
+    .bind(m.id, m.email, m.sujet, m.message, m.cree_le, since, CONTACT_PER_HOUR)
+    .run();
+  if (!res.meta.changes) throw new HttpError(429, "Trop de messages reçus pour le moment. Réessayez plus tard.");
+}
+
+async function purgeOldContacts(env) {
+  const days = Number.parseInt(env.CONTACT_RETENTION_DAYS, 10);
+  if (!Number.isInteger(days) || days < 1) {
+    console.error("CONTACT_RETENTION_DAYS invalide : purge des messages annulée.");
+    return 0;
+  }
+  const limit = new Date(Date.now() - days * 86400000).toISOString();
+  const res = await db(env).prepare("DELETE FROM messages_contact WHERE cree_le < ?1").bind(limit).run();
+  console.log(`Purge contact : ${res.meta.changes || 0} message(s) antérieur(s) à ${limit} supprimé(s).`);
+  return res.meta.changes || 0;
 }
 
 /* ---------- D1 : commentaires ---------- */

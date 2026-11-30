@@ -27,6 +27,8 @@
     // Sites autorisés à écrire, séparés par des virgules. « * » remplace un nom de sous-domaine.
     "ALLOWED_ORIGINS": "https://claude-prime-51g.pages.dev,https://*.claude-prime-51g.pages.dev,https://ptgguedes.github.io",
     // Durée de conservation des commentaires, en mois.
-    "RETENTION_MONTHS": "12"
+    "RETENTION_MONTHS": "12",
+    // Durée de conservation des messages du formulaire de contact, en jours.
+    "CONTACT_RETENTION_DAYS": "365"
   }
 }
